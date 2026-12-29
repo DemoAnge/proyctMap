@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mapeador JSON a Excel</title>
+  <style>
+    :root {
+      --paper: #f3efe6;
+      --card: #fffcf7;
+      --ink: #1e1a16;
+      --muted: #5e574e;
+      --line: #e3dacb;
+      --teal: #0e6b62;
+      --teal-dark: #0a4f49;
+      --amber: #8a5a12;
+      --alert: #8d2f2f;
+      --alert-bg: #f8e8e4;
+      --ok-bg: #e5f3f1;
+      --shadow: 0 10px 30px rgba(60, 42, 20, 0.06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 280px at 10% -10%, #efe4cf 0%, transparent 60%),
+        var(--paper);
+      font: 15px/1.45 "Segoe UI", Candara, sans-serif;
+    }
+    header, main { width: min(1180px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 28px 0 8px; }
+    .marca {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--teal-dark);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-size: 12px;
+    }
+    .marca i {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      background: var(--teal);
+      color: white;
+      font-style: normal;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    h1 { margin: 8px 0 6px; font-size: 32px; letter-spacing: -0.03em; }
+    header p { margin: 0; max-width: 680px; color: var(--muted); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+      gap: 16px;
+      padding: 18px 0 40px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    h2 { margin: 0 0 10px; font-size: 16px; }
+    .zona {
+      border: 1.5px dashed #c9bba4;
+      border-radius: 12px;
+      padding: 16px;
+      background: #faf6ee;
+      text-align: center;
+    }
+    .zona.sobre { border-color: var(--teal); background: var(--ok-bg); }
+    .zona strong { display: block; margin-bottom: 4px; }
+    .zona p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+    input[type="file"] { display: none; }
+    button, .boton {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: var(--teal);
+      color: white;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button.secundario, .boton.secundario {
+      background: transparent;
+      color: var(--teal-dark);
+      border: 1px solid #c9bba4;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #generar {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 16px;
+      font-size: 16px;
+    }
+    .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 650; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: white;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font: inherit;
+      color: var(--ink);
+    }
+    .fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .check { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; font-weight: 500; }
+    .check input { margin-top: 3px; }
+    .ayuda { color: var(--muted); font-size: 12px; margin: 4px 0 0; }
+    .banner, .error {
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 12px 0 0;
+      font-size: 13px;
+    }
+    .banner { background: var(--ok-bg); color: var(--teal-dark); }
+    .banner.alerta { background: #f8efd8; color: var(--amber); }
+    .error { background: var(--alert-bg); color: var(--alert); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chips button {
+      background: #f6f1e7;
+      color: var(--ink);
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 12px;
+      text-align: left;
+    }
+    .chips button small { display: block; color: var(--muted); font-weight: 500; }
+    .arbol {
+      margin-top: 8px;
+      max-height: 280px;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff;
+    }
+    .hijos { margin-left: 12px; border-left: 1px solid var(--line); padding-left: 6px; }
+    .nodo-btn {
+      width: 100%;
+      display: flex;
+      gap: 6px;
+      align-items: baseline;
+      background: transparent;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 4px 6px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .nodo-btn:hover { background: #f6f1e7; }
+    .tipo {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--teal);
+    }
+    .detalle { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 500; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .aviso { margin: 4px 6px; color: var(--muted); font-size: 12px; }
+    .cabecera-previa { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+    .conteo { color: var(--muted); font-size: 13px; margin: 0; }
+    .tabla-wrap { overflow: auto; max-height: 68vh; border: 1px solid var(--line); border-radius: 12px; margin-top: 10px; }
+    table { border-collapse: collapse; min-width: 100%; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 7px 9px; text-align: left; white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+    th { position: sticky; top: 0; background: #123f3c; color: white; font-weight: 650; }
+    tr:nth-child(even) td { background: #faf7f1; }
+    .vacio { color: var(--muted); padding: 24px 8px; }
+    ul.avisos { margin: 8px 0 0; padding-left: 18px; color: var(--amber); font-size: 13px; }
+    .oculto { display: none; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="marca"><i>Jx</i> Corte de respuestas</div>
+    <h1>JSON a Excel</h1>
+    <p>Sube la respuesta y pulsa Generar. El mapeador busca el OK y toma el objeto que viene después para abrirlo en columnas.</p>
+  </header>
+  <main class="layout">
+    <section class="panel">
+      <h2>Archivo y objeto</h2>
+      <div class="zona" id="zona">
+        <strong>Suelta el JSON aquí</strong>
+        <p id="nombre-archivo">o elige un archivo .json</p>
+        <button type="button" id="elegir">Elegir archivo</button>
+        <input id="archivo" type="file" accept=".json,.txt,application/json">
+      </div>
+      <div class="acciones">
+        <button type="button" class="secundario" id="ejemplo">Cargar ejemplo</button>
+        <button type="button" class="secundario" id="guardar-perfil">Guardar perfil</button>
+        <button type="button" class="secundario" id="cargar-perfil">Cargar perfil</button>
+        <input id="perfil-archivo" class="oculto" type="file" accept=".json,application/json">
+      </div>
+      <button type="button" id="generar" disabled>Generar</button>
+
+      <div id="estado" class="banner oculto"></div>
+      <div id="error" class="error oculto"></div>
+
+      <label for="ruta">Objeto a extraer</label>
+      <input id="ruta" type="text" placeholder="data.clientes" spellcheck="false" autocomplete="off">
+      <p class="ayuda" id="deteccion">Generar lo llena solo con el objeto que está después del OK.</p>
+      <div class="chips" id="sugerencias"></div>
+      <div class="arbol oculto" id="arbol"></div>
+
+      <label for="modo">Si el nodo es un objeto</label>
+      <select id="modo">
+        <option value="auto">Detectar solo</option>
+        <option value="una_fila">Una fila, campos anidados al lado</option>
+        <option value="fila_por_clave">Una fila por clave</option>
+      </select>
+
+      <label for="listas">Si un campo trae una lista de objetos</label>
+      <select id="listas">
+        <option value="filas">Abrirlos en la misma fila, hacia el lado</option>
+        <option value="texto">Dejar la lista en una celda</option>
+      </select>
+      <p class="ayuda">El id queda una sola vez. Las recargas salen al lado, en esa misma fila: ValoresRecarga[0].Valor, ValoresRecarga[1].Valor.</p>
+
+      <div class="fila-2">
+        <div>
+          <label for="maximo">Máximo por lista</label>
+          <input id="maximo" type="number" min="1" max="100" value="25">
+        </div>
+        <div>
+          <label for="hoja">Hoja de Excel</label>
+          <input id="hoja" type="text" value="datos" maxlength="31">
+        </div>
+      </div>
+      <div class="fila-2">
+        <div>
+          <label for="sep-col">Separador de columnas</label>
+          <input id="sep-col" type="text" value="." maxlength="3">
+        </div>
+        <div>
+          <label for="sep-listas">Separador de listas</label>
+          <input id="sep-listas" type="text" value=" | " maxlength="12">
+        </div>
+      </div>
+      <label class="check"><input id="identificadores" type="checkbox" checked> Conservar identificadores (id, dni, código, clave) como texto</label>
+      <label class="check"><input id="hoja-mapeo" type="checkbox" checked> Incluir hoja con el perfil, para repetir el corte</label>
+    </section>
+
+    <section class="panel">
+      <div class="cabecera-previa">
+        <div>
+          <h2>Vista previa</h2>
+          <p class="conteo" id="conteo">Todavía no hay datos.</p>
+          <p class="ayuda" id="modo-resuelto"></p>
+        </div>
+        <button type="button" id="descargar" disabled>Descargar Excel (.xlsx)</button>
+      </div>
+      <ul class="avisos oculto" id="avisos"></ul>
+      <div class="tabla-wrap" id="tabla-wrap">
+        <p class="vacio" id="vacio">Sube el JSON y pulsa Generar. Las columnas aparecen aquí.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const estado = { texto: "", archivo: null, nombre: "datos.json", timer: 0, listo: false, generado: false };
+
+    function hayDatos() {
+      return Boolean(estado.archivo) || Boolean(estado.texto && estado.texto.trim());
+    }
+
+    function agregarContenido(cuerpo) {
+      if (estado.archivo) {
+        cuerpo.append("archivo", estado.archivo, estado.nombre);
+      } else {
+        cuerpo.append("texto", estado.texto);
+      }
+      cuerpo.append("nombre", estado.nombre);
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const zona = $("zona");
+    const archivo = $("archivo");
+    const sugerencias = $("sugerencias");
+    const arbol = $("arbol");
+
+    function perfil() {
+      return {
+        version: 1,
+        ruta: $("ruta").value.trim(),
+        modo_objeto: $("modo").value,
+        listas_anidadas: $("listas").value || "filas",
+        max_elementos_lista: Number($("maximo").value || 25),
+        separador_columnas: $("sep-col").value,
+        separador_listas: $("sep-listas").value,
+        hoja: $("hoja").value.trim() || "datos",
+        identificadores_como_texto: $("identificadores").checked,
+        incluir_hoja_mapeo: $("hoja-mapeo").checked
+      };
+    }
+
+    function aplicarPerfil(datos) {
+      if (!datos || typeof datos !== "object") return;
+      if ("ruta" in datos) $("ruta").value = datos.ruta || "";
+      if (datos.modo_objeto) $("modo").value = datos.modo_objeto;
+      if (datos.listas_anidadas) $("listas").value = datos.listas_anidadas;
+      if (datos.max_elementos_lista) $("maximo").value = datos.max_elementos_lista;
+      if (datos.separador_columnas) $("sep-col").value = datos.separador_columnas;
+      if (datos.separador_listas != null) $("sep-listas").value = datos.separador_listas;
+      if (datos.hoja) $("hoja").value = datos.hoja;
+      if ("identificadores_como_texto" in datos) $("identificadores").checked = Boolean(datos.identificadores_como_texto);
+      if ("incluir_hoja_mapeo" in datos) $("hoja-mapeo").checked = Boolean(datos.incluir_hoja_mapeo);
+    }
+
+    function mostrarError(texto) {
+      const caja = $("error");
+      if (!texto) {
+        caja.classList.add("oculto");
+        caja.textContent = "";
+        return;
+      }
+      caja.textContent = texto;
+      caja.classList.remove("oculto");
+    }
+
+    function programar() {
+      if (!estado.generado) return;
+      clearTimeout(estado.timer);
+      estado.timer = setTimeout(() => inspeccionar(false), 350);
+    }
+
+    function archivoListo() {
+      estado.generado = false;
+      estado.listo = false;
+      $("generar").disabled = !hayDatos();
+      $("descargar").disabled = true;
+      $("ruta").value = "";
+      $("deteccion").textContent = "Archivo listo. Pulsa Generar para leer el objeto que viene después del OK.";
+      $("conteo").textContent = "Todavía no se lee el objeto.";
+      $("modo-resuelto").textContent = "";
+      const aviso = document.createElement("p");
+      aviso.className = "vacio";
+      aviso.textContent = "Pulsa Generar para armar las columnas.";
+      $("tabla-wrap").replaceChildren(aviso);
+    }
+
+    async function leerArchivo(file) {
+      if (!file) return;
+      estado.nombre = file.name || "datos.json";
+      estado.archivo = file;
+      estado.texto = "";
+      $("nombre-archivo").textContent = estado.nombre;
+      archivoListo();
+    }
+
+    async function inspeccionar(detectar) {
+      if (!hayDatos()) return;
+      mostrarError("");
+      const datosPerfil = perfil();
+      if (detectar) {
+        datosPerfil.detectar = true;
+        datosPerfil.ruta = "";
+      }
+      const cuerpo = new FormData();
+      agregarContenido(cuerpo);
+      cuerpo.append("perfil", JSON.stringify(datosPerfil));
+      let respuesta;
+      try {
+        respuesta = await fetch("/api/inspeccionar", { method: "POST", body: cuerpo });
+      } catch (error) {
+        mostrarError("No pude hablar con el mapeador local.");
+        return;
+      }
+      const datos = await respuesta.json();
+      estado.generado = true;
+      if (datos.deteccion) {
+        $("ruta").value = datos.deteccion.ruta || "";
+        $("deteccion").textContent = datos.deteccion.motivo || "";
+      }
+      if (!respuesta.ok && !datos.arbol) {
+        mostrarError(datos.error || "No pude leer el JSON.");
+        estado.listo = false;
+        $("descargar").disabled = true;
+        return;
+      }
+      pintar(datos);
+    }
+
+    function pintar(datos) {
+      pintarEstado(datos.estado || []);
+      pintarSugerencias(datos.sugerencias || []);
+      pintarArbol(datos.arbol);
+      if (!datos.ok) {
+        mostrarError(datos.error || "No pude extraer esa ruta.");
+        estado.listo = false;
+        $("descargar").disabled = true;
+        $("conteo").textContent = "Revisa la ruta del objeto.";
+        $("modo-resuelto").textContent = "";
+        $("avisos").classList.add("oculto");
+        const aviso = document.createElement("p");
+        aviso.className = "vacio";
+        aviso.textContent = "Corrige la ruta para volver a ver la tabla.";
+        $("tabla-wrap").replaceChildren(aviso);
+        return;
+      }
+      estado.listo = true;
+      $("descargar").disabled = false;
+      const modo = {
+        lista: "Una fila por elemento. Las listas internas se abren en columnas de esa misma fila.",
+        una_fila: "Un solo registro. Cada objeto interno se abrió en columnas.",
+        fila_por_clave: "Se tomó el objeto como mapa: una fila por clave.",
+        valor: "La ruta apunta a un valor suelto."
+      };
+      $("conteo").textContent = datos.total_filas + " filas · " + datos.total_columnas + " columnas · mostrando " + datos.preview_filas;
+      $("modo-resuelto").textContent = modo[datos.modo_resuelto] || "";
+      const avisos = $("avisos");
+      avisos.replaceChildren();
+      (datos.advertencias || []).forEach((texto) => {
+        const item = document.createElement("li");
+        item.textContent = texto;
+        avisos.appendChild(item);
+      });
+      avisos.classList.toggle("oculto", !(datos.advertencias || []).length);
+      pintarTabla(datos.columnas || [], datos.filas || []);
+    }
+
+    function pintarEstado(marcas) {
+      const caja = $("estado");
+      if (!marcas.length) {
+        caja.classList.add("oculto");
+        return;
+      }
+      const partes = marcas.map((marca) => marca.ruta + " = " + JSON.stringify(marca.valor));
+      const alerta = marcas.some((marca) => marca.valor === false || marca.valor === 0 || String(marca.valor).toLowerCase() === "error");
+      caja.textContent = "Estado de la respuesta: " + partes.join(" · ");
+      caja.className = alerta ? "banner alerta" : "banner";
+    }
+
+    function pintarSugerencias(lista) {
+      sugerencias.replaceChildren();
+      lista.forEach((item) => {
+        const boton = document.createElement("button");
+        boton.type = "button";
+        const titulo = document.createElement("span");
+        titulo.textContent = item.etiqueta;
+        const motivo = document.createElement("small");
+        motivo.textContent = item.motivo;
+        boton.append(titulo, motivo);
+        boton.addEventListener("click", () => {
+          $("ruta").value = item.ruta;
+          programar();
+        });
+        sugerencias.appendChild(boton);
+      });
+    }
+
+    function pintarArbol(nodo) {
+      arbol.replaceChildren();
+      if (!nodo) {
+        arbol.classList.add("oculto");
+        return;
+      }
+      arbol.classList.remove("oculto");
+      arbol.appendChild(nodoArbol(nodo));
+    }
+
+    function nodoArbol(nodo) {
+      const item = document.createElement("div");
+      item.className = "nodo";
+      if (nodo.tipo === "aviso") {
+        const aviso = document.createElement("p");
+        aviso.className = "aviso";
+        aviso.textContent = nodo.nombre;
+        item.appendChild(aviso);
+        return item;
+      }
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "nodo-btn";
+      const nombre = document.createElement("span");
+      nombre.textContent = nodo.nombre;
+      const tipo = document.createElement("span");
+      tipo.className = "tipo";
+      tipo.textContent = nodo.tipo;
+      const detalle = document.createElement("span");
+      detalle.className = "detalle";
+      detalle.textContent = nodo.detalle || "";
+      boton.append(nombre, tipo, detalle);
+      boton.addEventListener("click", () => {
+        $("ruta").value = nodo.ruta_extraccion || "";
+        programar();
+      });
+      item.appendChild(boton);
+      if (nodo.hijos && nodo.hijos.length) {
+        const hijos = document.createElement("div");
+        hijos.className = "hijos";
+        nodo.hijos.forEach((hijo) => hijos.appendChild(nodoArbol(hijo)));
+        item.appendChild(hijos);
+      }
+      return item;
+    }
+
+    function pintarTabla(columnas, filas) {
+      const wrap = $("tabla-wrap");
+      if (!columnas.length) {
+        wrap.replaceChildren();
+        const vacio = document.createElement("p");
+        vacio.className = "vacio";
+        vacio.textContent = "Esa ruta no tiene campos para abrir en columnas.";
+        wrap.appendChild(vacio);
+        return;
+      }
+      const tabla = document.createElement("table");
+      const thead = document.createElement("thead");
+      const cabecera = document.createElement("tr");
+      columnas.forEach((columna) => {
+        const th = document.createElement("th");
+        th.textContent = columna;
+        cabecera.appendChild(th);
+      });
+      thead.appendChild(cabecera);
+      const tbody = document.createElement("tbody");
+      filas.forEach((fila) => {
+        const tr = document.createElement("tr");
+        fila.forEach((valor) => {
+          const td = document.createElement("td");
+          const texto = valor == null ? "" : String(valor);
+          td.textContent = texto;
+          td.title = texto;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      tabla.append(thead, tbody);
+      wrap.replaceChildren(tabla);
+    }
+
+    async function descargar() {
+      if (!estado.listo) return;
+      const cuerpo = new FormData();
+      agregarContenido(cuerpo);
+      cuerpo.append("perfil", JSON.stringify(perfil()));
+      $("descargar").disabled = true;
+      try {
+        const respuesta = await fetch("/api/excel", { method: "POST", body: cuerpo });
+        if (!respuesta.ok) {
+          const datos = await respuesta.json();
+          mostrarError(datos.error || "No pude armar el Excel.");
+          return;
+        }
+        const blob = await respuesta.blob();
+        const disposicion = respuesta.headers.get("Content-Disposition") || "";
+        const coincidencia = disposicion.match(/filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i);
+        const nombre = decodeURIComponent((coincidencia && (coincidencia[1] || coincidencia[2])) || "mapeo.xlsx");
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = nombre;
+        enlace.click();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        mostrarError("No pude descargar el Excel.");
+      } finally {
+        $("descargar").disabled = !estado.listo;
+      }
+    }
+
+    $("elegir").addEventListener("click", () => archivo.click());
+    archivo.addEventListener("change", () => leerArchivo(archivo.files[0]));
+    zona.addEventListener("dragover", (evento) => {
+      evento.preventDefault();
+      zona.classList.add("sobre");
+    });
+    zona.addEventListener("dragleave", () => zona.classList.remove("sobre"));
+    zona.addEventListener("drop", (evento) => {
+      evento.preventDefault();
+      zona.classList.remove("sobre");
+      leerArchivo(evento.dataTransfer.files[0]);
+    });
+    ["ruta", "modo", "listas", "maximo", "hoja", "sep-col", "sep-listas"].forEach((id) => {
+      $(id).addEventListener("input", programar);
+      $(id).addEventListener("change", programar);
+    });
+    ["identificadores", "hoja-mapeo"].forEach((id) => $(id).addEventListener("change", programar));
+    $("descargar").addEventListener("click", descargar);
+    $("generar").addEventListener("click", () => inspeccionar(true));
+    $("ejemplo").addEventListener("click", async () => {
+      const respuesta = await fetch("/ejemplos/respuesta_ok.json");
+      estado.texto = await respuesta.text();
+      estado.archivo = null;
+      estado.nombre = "respuesta_ok.json";
+      $("nombre-archivo").textContent = estado.nombre;
+      archivoListo();
+    });
+    $("guardar-perfil").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(perfil(), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const enlace = document.createElement("a");
+      enlace.href = url;
+      enlace.download = "perfil-mapeo.json";
+      enlace.click();
+      URL.revokeObjectURL(url);
+    });
+    $("cargar-perfil").addEventListener("click", () => $("perfil-archivo").click());
+    $("perfil-archivo").addEventListener("change", async () => {
+      const file = $("perfil-archivo").files[0];
+      if (!file) return;
+      try {
+        aplicarPerfil(JSON.parse(await file.text()));
+        if (hayDatos()) await inspeccionar(false);
+      } catch (error) {
+        mostrarError("Ese perfil no es un JSON válido.");
+      }
+    });
+  </script>
+</body>
+</html>

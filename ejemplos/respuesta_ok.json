@@ -1,0 +1,44 @@
+{
+  "ok": true,
+  "mensaje": "Consulta lista",
+  "data": {
+    "total": 2,
+    "clientes": [
+      {
+        "id": 1001,
+        "clienteId": 123456789012345678,
+        "nombre": "Ana Ruiz",
+        "dni": "00123456",
+        "activo": true,
+        "direccion": {
+          "ciudad": "Lima",
+          "distrito": "Miraflores",
+          "geo": { "lat": -12.12, "lng": -77.03 }
+        },
+        "documento": { "tipo": "DNI", "numero": "00123456" },
+        "etiquetas": ["vip", "nuevo"],
+        "contactos": [
+          { "tipo": "email", "valor": "ana@ejemplo.com" },
+          { "tipo": "tel", "valor": "999111222" }
+        ]
+      },
+      {
+        "id": 1002,
+        "clienteId": 42,
+        "nombre": "Bruno Díaz",
+        "dni": "87654321",
+        "activo": false,
+        "direccion": {
+          "ciudad": "Arequipa",
+          "distrito": "Cayma",
+          "geo": { "lat": -16.4, "lng": -71.53 }
+        },
+        "documento": { "tipo": "CE", "numero": "998877" },
+        "etiquetas": ["mora"],
+        "contactos": [
+          { "tipo": "email", "valor": "bruno@ejemplo.com" }
+        ]
+      }
+    ]
+  }
+}
